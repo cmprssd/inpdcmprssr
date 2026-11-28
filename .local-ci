@@ -17,7 +17,11 @@ windows() {
     # the VM builds offline.
     git ls-files -zco --exclude-standard | tar -c --null -T - | tar -x -C "$stage"
     mkdir -p "$stage/.cargo"
-    cargo vendor --locked --quiet "$stage/vendor" > "$stage/.cargo/config.toml"
+    cargo vendor --locked --quiet "$stage/vendor" > /dev/null
+    # cargo vendor's own snippet names this machine's absolute path; this one is relative
+    # to the staged tree, so it works in the VM.
+    printf '%s\n' '[source.crates-io]' 'replace-with = "vendored-sources"' \
+        '[source.vendored-sources]' 'directory = "vendor"' > "$stage/.cargo/config.toml"
     win-sandbox "$stage" ci/windows.ps1 1800 || status=$?
     rm -rf "$stage"
     if [ "$status" -eq 3 ]; then
