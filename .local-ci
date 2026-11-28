@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# Checks for local-ci (no GitHub Actions). Cheapest first; the Linux and Windows halves run
+# in parallel. Windows tests run in a throwaway VM (win-sandbox), on its NTFS C: drive.
+set -euo pipefail
+cd "$(dirname "$0")"
+export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$HOME/.cache/claude-worktrees/inpdcmprssr-target}"
+export RUSTFLAGS="-D warnings"
+mkdir -p "$CARGO_TARGET_DIR"
+
+echo "== format"
+cargo fmt --all --check
+
+windows() {
+    local stage status=0
+    stage="$(mktemp -d)"
+    # The files the checks see: tracked and new (not ignored), plus vendored dependencies so
+    # the VM builds offline.
+    git ls-files -zco --exclude-standard | tar -c --null -T - | tar -x -C "$stage"
+    mkdir -p "$stage/.cargo"
+    cargo vendor --locked --quiet "$stage/vendor" > "$stage/.cargo/config.toml"
+    win-sandbox "$stage" ci/windows.ps1 1800 || status=$?
+    rm -rf "$stage"
+    if [ "$status" -eq 3 ]; then
+        echo "Windows checks NOT RUN: win-sandbox has no VM image (run 'win-sandbox setup')." >&2
+    fi
+    return "$status"
+}
+
+echo "== windows (in background)"
+windows > "$CARGO_TARGET_DIR/windows.log" 2>&1 &
+win_pid=$!
+
+echo "== clippy (linux, windows)"
+cargo clippy --workspace --all-targets --locked
+cargo clippy --workspace --all-targets --locked --target x86_64-pc-windows-gnu
+
+echo "== test (linux)"
+cargo test --workspace --locked
+
+echo "== test (windows)"
+win_status=0
+wait "$win_pid" || win_status=$?
+cat "$CARGO_TARGET_DIR/windows.log"
+exit "$win_status"
