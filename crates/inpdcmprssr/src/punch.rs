@@ -38,12 +38,37 @@ mod imp {
     use std::os::windows::io::AsRawHandle;
     use std::path::Path;
     use std::ptr;
-    use windows_sys::Win32::Foundation::{GetLastError, NO_ERROR};
-    use windows_sys::Win32::Storage::FileSystem::{GetCompressedFileSizeW, INVALID_FILE_SIZE};
-    use windows_sys::Win32::System::IO::DeviceIoControl;
-    use windows_sys::Win32::System::Ioctl::{
-        FILE_ZERO_DATA_INFORMATION, FSCTL_SET_SPARSE, FSCTL_SET_ZERO_DATA,
-    };
+
+    // The few kernel32 calls needed, declared here: the `windows-sys` crate links through
+    // raw-dylib, which on the GNU toolchain needs `dlltool`, missing from the CI VM.
+    // Constants and layout from the Windows SDK (winioctl.h, fileapi.h).
+    const FSCTL_SET_SPARSE: u32 = 0x0009_00C4;
+    const FSCTL_SET_ZERO_DATA: u32 = 0x0009_80C8;
+    const INVALID_FILE_SIZE: u32 = u32::MAX;
+    const NO_ERROR: u32 = 0;
+
+    #[repr(C)]
+    #[allow(non_snake_case)]
+    struct FILE_ZERO_DATA_INFORMATION {
+        FileOffset: i64,
+        BeyondFinalZero: i64,
+    }
+
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        fn DeviceIoControl(
+            device: *mut core::ffi::c_void,
+            code: u32,
+            input: *const core::ffi::c_void,
+            input_size: u32,
+            output: *mut core::ffi::c_void,
+            output_size: u32,
+            returned: *mut u32,
+            overlapped: *mut core::ffi::c_void,
+        ) -> i32;
+        fn GetCompressedFileSizeW(path: *const u16, high: *mut u32) -> u32;
+        fn GetLastError() -> u32;
+    }
 
     fn ioctl(file: &File, code: u32, input: *const core::ffi::c_void, size: u32) -> io::Result<()> {
         let mut returned = 0u32;

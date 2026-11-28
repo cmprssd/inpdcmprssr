@@ -34,3 +34,4 @@ Dated entries: question, choice, reason. Newest at the bottom.
 - **Linux too, already?** → Yes, the `fallocate` punch (a few lines) alongside NTFS, so the tests also run on this Linux machine. Linux stays "Later" for verification against the success criteria. Decided by Claude, pending review.
 - **The archive after a successful extraction?** → Deleted: it's fully freed (all zeros) by then, so keeping it only leaves a misleading file. Decided by Claude, pending review.
 - **Free granularity?** → Every 16 MiB read by default (`Options::punch_every`), aligned to 64 KiB (NTFS frees sparse files in 16-cluster units); the output is synced before each free. Decided by Claude, pending review.
+- **Windows API bindings?** → Three kernel32 calls declared by hand in `punch.rs`, no `windows-sys`: its raw-dylib linking needs `dlltool` on the GNU toolchain, which the CI VM lacks. Decided by Claude, pending review.
