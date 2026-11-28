@@ -22,3 +22,8 @@ Dated entries: question, choice, reason. Newest at the bottom.
 - **Repo visibility?** → Public, like nfsh and swjkja. User's choice.
 - **Key consumer?** → nfsh (`cmprssd/nfsh`), named by the user as where this is most useful: its packages are large. Its install flow is the first real integration target.
 - **Policy recheck?** → Still allowed (Usage Policy effective 2026-11-12).
+
+## 2026-11-28 (workspace and local CI)
+
+- **Layout?** → A cargo workspace: `crates/inpdcmprssr` (library) and `crates/inpdcmprssr-cli` (binary `inpdcmprssr`). The engines depend on the library without pulling in CLI code. Decided by Claude, pending review.
+- **How do Windows tests run from this Linux machine?** → `.local-ci` copies the tree plus vendored dependencies into `win-sandbox` and runs `cargo test` there (its Rust toolchain, its NTFS `C:`), in parallel with the Linux checks. Cross-compiling would need a MinGW linker installed here; building in the VM needs nothing extra. `win-sandbox` exit 3 (no VM image) fails the run and says "Windows checks NOT RUN", never passes. Decided by Claude, pending review.

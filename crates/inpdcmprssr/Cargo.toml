@@ -1,0 +1,11 @@
+[package]
+name = "inpdcmprssr"
+description = "In-place decompressor: extracts an archive while freeing its already-read bytes."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[lints]
+workspace = true
