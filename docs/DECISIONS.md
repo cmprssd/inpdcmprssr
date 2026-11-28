@@ -27,3 +27,10 @@ Dated entries: question, choice, reason. Newest at the bottom.
 
 - **Layout?** → A cargo workspace: `crates/inpdcmprssr` (library) and `crates/inpdcmprssr-cli` (binary `inpdcmprssr`). The engines depend on the library without pulling in CLI code. Decided by Claude, pending review.
 - **How do Windows tests run from this Linux machine?** → `.local-ci` copies the tree plus vendored dependencies into `win-sandbox` and runs `cargo test` there (its Rust toolchain, its NTFS `C:`), in parallel with the Linux checks. Cross-compiling would need a MinGW linker installed here; building in the VM needs nothing extra. `win-sandbox` exit 3 (no VM image) fails the run and says "Windows checks NOT RUN", never passes. Decided by Claude, pending review.
+
+## 2026-11-28 (first extraction: `.zst` with hole punching)
+
+- **zstd decoder?** → `ruzstd` (pure Rust, MIT). The C `zstd` crate needs a C compiler, which the Windows VM (GNU toolchain, no Visual Studio) lacks. Trade-off: the decoder holds back one window of output, so freeing lags reading by up to the frame's window size. Decided by Claude, pending review.
+- **Linux too, already?** → Yes, the `fallocate` punch (a few lines) alongside NTFS, so the tests also run on this Linux machine. Linux stays "Later" for verification against the success criteria. Decided by Claude, pending review.
+- **The archive after a successful extraction?** → Deleted: it's fully freed (all zeros) by then, so keeping it only leaves a misleading file. Decided by Claude, pending review.
+- **Free granularity?** → Every 16 MiB read by default (`Options::punch_every`), aligned to 64 KiB (NTFS frees sparse files in 16-cluster units); the output is synced before each free. Decided by Claude, pending review.
